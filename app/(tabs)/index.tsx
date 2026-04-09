@@ -1,98 +1,136 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { useEffect, useState } from "react";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function App() {
+  const [frase, setFrase] = useState("");
+  const [bloqueado, setBloqueado] = useState(false);
+  const [tempoRestante, setTempoRestante] = useState("");
+  const [quebrado, setQuebrado] = useState(false);
 
-export default function HomeScreen() {
+  const frases = [
+    "Grandes oportunidades estão a caminho.",
+    "A persistência leva ao sucesso.",
+    "Você terá um dia incrível.",
+    "Boas notícias virão em breve.",
+    "Seu esforço será recompensado.",
+    "Algo inesperado vai te surpreender.",
+    "Confie no seu potencial.",
+    "Hoje é um ótimo dia para começar algo novo."
+  ];
+
+  const verificarTempo = async () => {
+    const ultimo = await AsyncStorage.getItem("ultimo_biscoito");
+
+    if (ultimo) {
+      const agora = new Date().getTime();
+      const diferenca = agora - parseInt(ultimo);
+      const seisHoras = 6 * 60 * 60 * 1000;
+
+      if (diferenca < seisHoras) {
+        setBloqueado(true);
+        setQuebrado(true);
+
+        const restante = seisHoras - diferenca;
+        const horas = Math.floor(restante / (1000 * 60 * 60));
+        const minutos = Math.floor((restante % (1000 * 60 * 60)) / (1000 * 60));
+
+        setTempoRestante(`${horas}h ${minutos}m`);
+      } else {
+        setBloqueado(false);
+        setTempoRestante("");
+        setQuebrado(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    verificarTempo();
+  }, []);
+
+  const quebrarBiscoito = async () => {
+    const indice = Math.floor(Math.random() * frases.length);
+    setFrase(frases[indice]);
+    setQuebrado(true);
+
+    const agora = new Date().getTime();
+    await AsyncStorage.setItem("ultimo_biscoito", agora.toString());
+
+    verificarTempo();
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      <Text style={styles.titulo}>🍪 Quebra Biscoito</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <Image
+        source={
+          quebrado
+            ? require("../assets/biscoito_quebrado.png")
+            : require("../assets/biscoito.png")
+        }
+        style={styles.imagem}
+      />
+
+      {frase !== "" && <Text style={styles.frase}>{frase}</Text>}
+
+      <TouchableOpacity
+        style={[styles.botao, bloqueado && styles.botaoDesabilitado]}
+        onPress={quebrarBiscoito}
+        disabled={bloqueado}
+      >
+        <Text style={styles.textoBotao}>
+          {bloqueado ? "Aguarde..." : "Quebrar Biscoito"}
+        </Text>
+      </TouchableOpacity>
+
+      {bloqueado && (
+        <Text style={styles.tempo}>
+          Tente novamente em {tempoRestante}
+        </Text>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: "#121212",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  titulo: {
+    fontSize: 28,
+    color: "#fff",
+    marginBottom: 30
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  imagem: {
+    width: 200,
+    height: 200,
+    marginBottom: 20
   },
+  frase: {
+    fontSize: 18,
+    color: "#ddd",
+    textAlign: "center",
+    marginBottom: 30
+  },
+  botao: {
+    backgroundColor: "#4CAF50",
+    padding: 15,
+    borderRadius: 10
+  },
+  botaoDesabilitado: {
+    backgroundColor: "#555"
+  },
+  textoBotao: {
+    color: "#fff",
+    fontSize: 16
+  },
+  tempo: {
+    color: "#aaa",
+    marginTop: 20
+  }
 });
